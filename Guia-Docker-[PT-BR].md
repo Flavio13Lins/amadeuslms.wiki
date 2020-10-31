@@ -13,7 +13,95 @@ O Docker possui um Daemon para gerenciamento de containers. Sua instalação pos
 
 [Instalando Docker no Ubuntu](https://docs.docker.com/engine/installation/linux/docker-ce/ubuntu/)
 
-## 2. Importando container Docker do Amadeus LMS
+## 1.2  Instalar Docker-compose
+
+o docker-compose é o responsável pela junção e orquestramento de vários containers docker no mesmo espaço (há outros melhores, como Kubernetes mas não necessários para o nosso caso.)
+
+Segue a lista de tutoriais de instalação:
+https://docs.docker.com/compose/install/#install-compose
+
+## 2. Preparando o ambiente
+
+## 2.1 Baixar código-fonte do Amadeus
+
+Para baixar o source code do Amadeus, é necessário uma conta no github e chaves SSH (por motivos de segurança). Caso você não possua uma conta no github, só criar em:
+
+https://github.com/join
+
+
+Caso você não possua chaves SSH, só seguir os tutoriais abaixo, um por um:
+
+https://help.github.com/articles/connecting-to-github-with-ssh/
+
+## 2.2 Setar o local_settings.py
+
+O local_settings.py é um arquivo localizado dentro da pasta amadeus, onde também se encontra o arquivo settings.py.
+**Caso ele não existe, pode criá-lo vazio mesmo**.
+
+Nele você deve inserir as configurações dos banco de dados de desenvolvimento, segue abaixo:
+
+`DATABASES = {`
+    `'default': {`
+        `'ENGINE': 'django.db.backends.postgresql',`
+        `'NAME': 'postgres',`
+        `'USER': 'postgres',`
+        `'HOST': 'db',`
+        `'PORT': 5432,`
+    `}`
+`}`
+
+## 3. Executar o projeto
+
+Foi criado um Makefile para facilitar a execução do projeto. Esse Makefile funciona normalmente no terminal do Linux e do MacOS, no Windows é necessário instalar o WSL para conseguir utilizar esse Makefile.
+
+### 3.1 Comandos do Makefile
+1. build: Utilizado para fazer o build da imagem docker do projeto
+2. up: Utilizado para iniciar o projeto com as dependências do PostgreSQL e ElasticSearch, além do PGAdmin e Kibana para visualização dos dados salvos no banco
+3. logs: Utilizado para ver os logs do Amadeus em execução no terminal
+4. restart: Utilizado para atualizar o Amadeus em execução com o novo código alterado (Apenas para desenvolvimento)
+5. bash: Utilizado para entrar no container do Amadeus em execução (Apenas para desenvolvimento)
+6. ps: Utilizado para verificar a saúde dos containers do projeto
+7. stop-containers: Utilizado para parar todos os containers do Amadeus que estão em execução
+8. remove-containers: Utilizado para remover todos os containers do Amadeus que foram criados no computador
+9. stop: Utilizado para parar todos os containers docker em execução no computador, seja eles do Amadeus ou não
+
+### 3.1.1 Executando o projeto pela primeira vez
+Dado que o código do Amadeus já foi baixado no computador, e o docker e o docker compose já estão instalados, é necessário executar apenas os seguintes comandos.
+1. `make build`: Utilizado para criar a imagem docker do Amadeus
+2. `make up`: Utilizado para iniciar o Amadeus e todas as suas dependências
+
+Caso queira ver os logs gerados pelo Amadeus no terminal, é necessário executar o comando `make logs`
+
+Para parar a execução do Amadeus no seu computador, execute o comando `make stop-containers`
+
+### 3.1.2 Acessar o Amadeus
+Fazendo esses passos, o Amadeus vai está executando na porta 8000, assim só entrar no endereço http://localhost:8000 que o Amadeus vai está online.
+
+Caso queira ver os dados no banco do Amadeus, só entrar no endereço http://localhost:16543, pois este é o endereço que o PQAdmin está executando e onde você consegue entrar no banco de dados do Amadeus.
+
+Para acessar os dados do ElasticSearch, é necessário entrar no Kibana, que está disponível no endereço http://localhost:5601
+
+## 3.1.3 Amadeus em desenvolvimento
+Depois que o Amadeus já está executando, caso queira fazer alguma alteração no código, é necessário executar o comando `make restart` para que esta alteração seja refletida no Amadeus que está em execução
+
+## 3.2 Rodar o container através do docker-compose
+
+Para rodar o container, só navegar até a pasta raiz do projeto e rodar o comando:\
+
+`sudo docker-compose up --build .`
+\
+Com isso, só esperar os containers rodarem.
+
+## 3.2.1 realizando testes básicos
+Os testes que devem ser realizados são simples:
+ 1. Testar se a tela inicial do amadeus é mostrada no caminho **localhost:8000**
+2. Logar no sistema com o usuário admin padrão: 
+* 2.1 username: admin@amadeus.com
+* 2.2 senha: admin
+
+## 3.3 Guia importando e exportando
+
+## 3.3.1 Importando container Docker do Amadeus LMS
 
 Com o Docker instalado, é possível importar uma imagem pré-configurada do Amadeus LMS com os seguintes comandos:
 
@@ -42,11 +130,11 @@ gunicorn amadeus.wsgi:application
 
 Para sair do docker e continuar com o Amadeus LMS executando no container só é preciso apertar crtl + p + q.
 
-## 3. Exportando container Docker com Amadeus
+## 3.3.2 Exportando container Docker com Amadeus
 
 Para gerar sua própria imagem do Amadeus, disponibilizamos um exemplo utilizando Ubuntu 16.04 LTS + Postgres + Nginx:
 
-### 3.1 Preparando o container
+### 3.3.2.1 Preparando o container
 Faça o download de uma imagem do ubuntu:
 ``` bash
 sudo docker pull ubuntu:16.04
@@ -77,7 +165,7 @@ Inicie o servidor web Nginx:
 ``` bash
 /etc/init.d/nginx start
 ```
-### 3.2 Preparando o banco de dados Postgres
+### 3.3.2.2 Preparando o banco de dados Postgres
 
 Faça login como usuário admin do Postgres:
 ``` bash
@@ -103,7 +191,7 @@ E em seguida, para sair do usuário Postgres:
 ``` bash
 exit
 ```
-### 3.3 Preparando o Amadeus
+### 3.3.2.3 Preparando o Amadeus
 Faça o download do Amadeus a partir do repositório git:
 ``` bash
 git clone https://github.com/amadeusproject/amadeuslms.git
@@ -144,7 +232,7 @@ Crie o usuário Admin do Amadeus:
 ``` bash
 python3 manage.py createsuperuser
 ```
-### 3.4 Preparando o Nginx
+### 3.3.2.4 Preparando o Nginx
 Para fazer a configuração do Nginx, edite o arquivo default localizado em /etc/nginx/sitesavaliables e adicione as configurações:
 ``` bash
 nano /etc/nginx/sites-avaliables/default
